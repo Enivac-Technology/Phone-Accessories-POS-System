@@ -1,0 +1,16 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"name": "Phone Accessories (Windows Debug)",
+			"type": "dart",
+			"request": "launch",
+			"program": "lib/main.dart",
+			"deviceId": "windows",
+			"flutterMode": "debug",
+			"env": {
+				"FIREBASE_CPP_SDK_DIR": "${workspaceFolder}/.build/firebase_cpp_sdk_windows"
+			}
+		}
+	]
+}

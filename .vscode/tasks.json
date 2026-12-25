@@ -1,0 +1,25 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Launch Flutter on Windows (debug)",
+			"type": "shell",
+			"command": "flutter",
+			"options": {
+				"env": {
+					"FIREBASE_CPP_SDK_DIR": "${workspaceFolder}/.build/firebase_cpp_sdk_windows"
+				}
+			},
+			"args": [
+				"run",
+				"-d",
+				"windows",
+				"--debug",
+				"-t",
+				"lib/main.dart"
+			],
+			"isBackground": true,
+			"problemMatcher": []
+		}
+	]
+}
