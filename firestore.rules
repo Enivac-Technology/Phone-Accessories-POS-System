@@ -23,8 +23,7 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
-      allow create: if isSignedIn() && (request.auth.uid == userId || isAdmin());
-      allow update, delete: if isAdmin();
+      allow create, update, delete: if isAdmin();
     }
 
     match /products/{productId} {
@@ -43,10 +42,19 @@ service cloud.firestore {
 
     match /sales/{saleId} {
       allow read, create: if isActiveUser();
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isActiveUser() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['returns'])
+      );
+      allow delete: if isAdmin();
     }
 
     match /repair_jobs/{jobId} {
+      allow read, create, update: if isActiveUser();
+      allow delete: if isAdmin();
+    }
+
+    match /customers/{customerId} {
       allow read, create, update: if isActiveUser();
       allow delete: if isAdmin();
     }

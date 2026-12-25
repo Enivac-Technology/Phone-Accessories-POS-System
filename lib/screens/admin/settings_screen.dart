@@ -3,8 +3,10 @@ import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/cash_drawer_service.dart';
+import '../../services/demo_data_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -21,6 +23,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _initialized = false;
   List<Printer> _printers = [];
   bool _loadingPrinters = false;
+  bool _seedingDemo = false;
+  bool _clearingDemo = false;
 
   @override
   void initState() {
@@ -74,6 +78,77 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('POS bill header details saved')),
     );
+  }
+
+  Future<void> _loadDemoData() async {
+    final user = context.read<AuthProvider>().user;
+    if (user == null) return;
+
+    setState(() => _seedingDemo = true);
+    try {
+      final summary = await DemoDataService().seedDemoData(
+        actorId: user.uid,
+        actorName: user.name,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Demo data loaded: ${summary.products} products, '
+            '${summary.customers} customers, ${summary.sales} sales, '
+            '${summary.repairJobs} repair jobs.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to load demo data: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _seedingDemo = false);
+    }
+  }
+
+  Future<void> _clearDemoData() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Clear Demo Data?'),
+        content: const Text(
+          'This will remove only the sample demo products, customers, sales, '
+          'and repair jobs. Any real records you created will remain untouched.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Clear Demo Data'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _clearingDemo = true);
+    try {
+      await DemoDataService().clearDemoData();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Demo data cleared successfully.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to clear demo data: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _clearingDemo = false);
+    }
   }
 
   @override
@@ -425,6 +500,100 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onPressed: _saveReceiptHeader,
                       icon: const Icon(Icons.save_rounded, size: 18),
                       label: const Text('Save Header'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.dataset_outlined,
+                        color: AppTheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Demo Data',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                          Text(
+                            'Populate sample products, customers, POS sales, and repair jobs for testing or presentation.',
+                            style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const Divider(height: 28),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    FilledButton.icon(
+                      onPressed:
+                          (_seedingDemo || _clearingDemo) ? null : _loadDemoData,
+                      icon: _seedingDemo
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.auto_fix_high_rounded, size: 18),
+                      label: Text(
+                        _seedingDemo ? 'Loading Demo Data...' : 'Load Demo Data',
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: (_seedingDemo || _clearingDemo)
+                          ? null
+                          : _clearDemoData,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.red.shade700,
+                        side: BorderSide(color: Colors.red.shade300),
+                      ),
+                      icon: _clearingDemo
+                          ? SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.red.shade700,
+                              ),
+                            )
+                          : const Icon(Icons.delete_outline_rounded, size: 18),
+                      label: Text(
+                        _clearingDemo ? 'Clearing...' : 'Clear Demo Data',
+                      ),
                     ),
                   ],
                 ),
